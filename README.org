@@ -1,0 +1,21 @@
+#+OPTIONS: ^:nil
+
+strategy: the interface between a trading loop and a strategy. A
+Strategy's step(ctx, input, out) is called once per input (Start, a
+venue Event, a timer, a refused command, Halted, Reset) and appends
+Actions: venue Commands, timers, Halt. ctx carries the time, the ledger
+read-only and client order ids that continue across restarts. Own keeps
+the strategy's open orders by client id, Sent, Working, Amending,
+Canceling or Unknown, folded from order events and refusals; a refused
+amend or cancel returns the order to its state before. A restart adopts
+the venue's open orders that carry our ids; no strategy state is saved.
+Script feeds inputs to a strategy and renders inputs and actions as
+text for tests. strategy has no I/O, no clock and no logging.
+
+Architectures: x86_64, arm64.
+
+#+begin_src sh
+make check
+#+end_src
+
+MIT, see LICENSE.
