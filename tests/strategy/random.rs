@@ -47,6 +47,7 @@ fn caps() -> Caps {
         amend: Amend::InPlace,
         address: Address::ClientId,
         cancel_all: true,
+        sep: venue::Sep::Dash,
     }
 }
 
@@ -96,7 +97,11 @@ impl Run {
 
     fn deliver(&mut self) {
         let events = std::mem::take(&mut self.out.events);
-        assert!(self.out.close.is_none(), "venue fault {:?}", self.out.close);
+        assert!(
+            self.out.close.is_empty(),
+            "venue fault {:?}",
+            self.out.close
+        );
         for e in &events {
             let ch = self.own.apply(&Input::Venue(e));
             self.tally(ch.as_ref());
