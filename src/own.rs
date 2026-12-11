@@ -284,7 +284,7 @@ impl Own {
                     s => s,
                 };
                 let next = Mine {
-                    kind: OrderKind::Limit(*px),
+                    kind: m.kind.amended(*px),
                     qty: *qty,
                     state: state.accepted(),
                     ..m
@@ -313,6 +313,11 @@ impl Own {
             }
             OrderEvent::Canceled { .. } => return Some(self.end(coid, m, None, End::Canceled)),
             OrderEvent::Expired { .. } => return Some(self.end(coid, m, None, End::Expired)),
+            OrderEvent::Triggered { trigger, .. } => Mine {
+                kind: m.kind.fired(m.side, *trigger).unwrap_or(m.kind),
+                state: m.state.accepted(),
+                ..m
+            },
         };
         Some(self.set(coid, m, next, None))
     }
@@ -350,6 +355,7 @@ fn coid_of(e: &OrderEvent) -> ClientOrderId {
         | OrderEvent::AmendRejected { coid, .. }
         | OrderEvent::Canceled { coid, .. }
         | OrderEvent::Expired { coid, .. }
-        | OrderEvent::CancelRejected { coid, .. } => coid,
+        | OrderEvent::CancelRejected { coid, .. }
+        | OrderEvent::Triggered { coid, .. } => coid,
     }
 }

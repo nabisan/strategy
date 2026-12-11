@@ -39,6 +39,8 @@ fn caps() -> Caps {
             market: true,
             ioc: true,
             fok: true,
+            stop: false,
+            trail: false,
         },
         flags: Flags {
             post_only: true,

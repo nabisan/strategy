@@ -1,8 +1,8 @@
 use std::fmt::{self, Display, Formatter, Write};
 
 use venue::{
-    AccountEvent, Command, Deny, Event, MarketEvent, Order, OrderEvent, OrderKind, Px, Reject,
-    Report, SessionEvent, Stream, SubKey, Tif,
+    AccountEvent, Basis, Command, Deny, Event, Gap, MarketEvent, Order, OrderEvent, OrderKind, Px,
+    Reject, Report, SessionEvent, Stream, SubKey, Then, Tif,
 };
 
 use crate::action::Action;
@@ -29,10 +29,42 @@ impl Display for TimerId {
     }
 }
 
+fn held(f: &mut Formatter<'_>, on: Basis, then: Then) -> fmt::Result {
+    f.write_str(match on {
+        Basis::Last => "",
+        Basis::Mark => " on mark",
+        Basis::Index => " on index",
+    })?;
+    match then {
+        Then::Market => f.write_str(" then market"),
+        Then::Within(d) => write!(f, " then within {}", Num(d)),
+    }
+}
+
 fn kind(f: &mut Formatter<'_>, k: OrderKind) -> fmt::Result {
     match k {
         OrderKind::Limit(px) => write!(f, "limit {}", Num(px)),
         OrderKind::Market => f.write_str("market"),
+        OrderKind::Stop { trigger, on, then } => {
+            write!(f, "stop {}", Num(trigger))?;
+            held(f, on, then)
+        }
+        OrderKind::Trail {
+            gap,
+            step,
+            on,
+            then,
+        } => {
+            match gap {
+                Gap::Amount(a) => write!(f, "trail {}", Num(a))?,
+                Gap::Fraction(x) => match x.checked_mul_int(100) {
+                    Some(pct) => write!(f, "trail {} %", Num(pct))?,
+                    None => write!(f, "trail {} of the price", Num(x))?,
+                },
+            }
+            write!(f, " step {}", Num(step))?;
+            held(f, on, then)
+        }
     }
 }
 
@@ -150,6 +182,9 @@ fn order_event(f: &mut Formatter<'_>, e: &OrderEvent) -> fmt::Result {
         OrderEvent::CancelRejected { coid, reason, .. } => {
             write!(f, "cancel-rejected {coid} ")?;
             reject(f, reason)
+        }
+        OrderEvent::Triggered { coid, trigger, .. } => {
+            write!(f, "triggered {coid} at {}", Num(*trigger))
         }
     }
 }

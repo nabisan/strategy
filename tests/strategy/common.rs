@@ -102,6 +102,14 @@ pub(crate) fn accepted(coid: u64, v: &str) -> OrderEvent {
     }
 }
 
+pub(crate) fn triggered(coid: u64, trigger: &str) -> OrderEvent {
+    OrderEvent::Triggered {
+        coid: c(coid),
+        trigger: Px::lit(trigger),
+        ts: ts(0),
+    }
+}
+
 pub(crate) fn filled(coid: u64, qty: &str, leaves: &str) -> OrderEvent {
     OrderEvent::Filled {
         coid: c(coid),
@@ -307,6 +315,8 @@ impl Rig {
                 let px = match m.kind {
                     OrderKind::Limit(p) => num(p),
                     OrderKind::Market => "market".to_owned(),
+                    OrderKind::Stop { trigger, .. } => format!("stop {}", num(trigger)),
+                    OrderKind::Trail { .. } => "trail".to_owned(),
                 };
                 format!(
                     "{coid} {} {} {} @ {px} filled {} {}",
